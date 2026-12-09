@@ -1,12 +1,14 @@
 name: release
 # A tag v<version> on main publishes that version as a GitHub release (R-CRL3-5): the wheel, the
-# sdist and SHA256SUMS over both, each with a build provenance attestation. Nothing goes to a
-# package index. The notes are the version's CHANGELOG.md section. The tag must name the package
+# sdist and SHA256SUMS over both, each with a build provenance attestation. The same wheel and
+# sdist then go to PyPI through trusted publishing (no token is stored). The notes are the version's CHANGELOG.md section. The tag must name the package
 # version and a commit on main whose ci-status passed. A release is never replaced: a tag whose
 # release exists fails.
 #
-# Two jobs: `build` checks the tag and builds with a read-only token, and hands the files to
-# `publish`, the only job that can write, which runs none of the repository's code.
+# Three jobs: `build` checks the tag and builds with a read-only token, and hands the files to
+# `publish`, which creates the GitHub release, and then to `pypi`, which uploads them. Neither of
+# the last two runs the repository's code. `pypi` is its own job so a failed upload can be re-run
+# alone; files PyPI already has are skipped.
 on:
   push:
     tags: ["v*"]
@@ -108,3 +110,25 @@ jobs:
             "release/bonham_keel-$v.tar.gz" \
             release/SHA256SUMS \
             --verify-tag --title "bonham-keel $v" --notes-file release/notes.md
+  pypi:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read # download the build job's files
+      id-token: write # PyPI trusted publishing
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # No checkout: this job uploads the files the build job made, after checking them.
+      - name: the files arrived as built
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name release --dir release
+          (cd release && sha256sum -c SHA256SUMS)
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: upload to PyPI
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          uv publish --trusted-publishing always --check-url https://pypi.org/simple/ \
+            "release/bonham_keel-$v-py3-none-any.whl" "release/bonham_keel-$v.tar.gz"

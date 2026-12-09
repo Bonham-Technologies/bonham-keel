@@ -3,6 +3,7 @@
 # imports, reports the wheel's version, and loads no optional extra.
 # Usage: scripts/check_wheel.sh <python version> <wheel>
 set -euo pipefail
+# A caller's UV_PYTHON (setup-uv sets it) must not pick the interpreter: each uv call names it.
 
 python=${1:?python version}
 wheel=${2:?wheel}
@@ -10,7 +11,7 @@ venv=$(mktemp -d)
 trap 'rm -rf "$venv"' EXIT
 
 uv venv --quiet --no-project --python "$python" "$venv"
-VIRTUAL_ENV="$venv" uv pip install --quiet --no-config "$wheel"
+uv pip install --quiet --no-config --python "$venv/bin/python" "$wheel"
 version=$(basename "$wheel" | cut -d- -f2)
 
 # Run from the venv's directory so the checkout's own sources cannot be imported instead.
@@ -32,7 +33,7 @@ assert not loaded, loaded
 print(f"bonham_keel {bonham_keel.__version__} on Python {sys.version.split()[0]}: ok")
 PY
 # Only the core dependencies (and theirs) were installed.
-VIRTUAL_ENV="$venv" uv pip list --quiet --format freeze | cut -d= -f1 | tr 'A-Z_' 'a-z-' >"$venv/installed"
+uv pip list --quiet --format freeze --python "$venv/bin/python" | cut -d= -f1 | tr 'A-Z_' 'a-z-' >"$venv/installed"
 for extra in sqlalchemy alembic psycopg procrastinate fastapi boto3 pytest; do
   if grep -qx "$extra" "$venv/installed"; then
     echo "check_wheel: $extra is installed with the core" >&2
