@@ -1,0 +1,9 @@
+blank_issues_enabled: true
+contact_links:
+  # If Discussions is turned on, add above the next entry:
+  # - name: Questions & ideas
+  #   url: https://github.com/Bonham-Technologies/bonham-keel/discussions
+  #   about: Ask questions or float ideas in Discussions before opening an issue.
+  - name: Security reports
+    url: https://github.com/Bonham-Technologies/bonham-keel/security/advisories/new
+    about: Please report vulnerabilities privately - see SECURITY.md.

@@ -1,13 +1,12 @@
 # bonham-keel
 
-The shared base for Bonham Technologies' offline Python AI products: Corelata, Coglossa, and
-any later product of that shape (a model-driven engine with a database, a worker, an API and a
-web app, installed on an air-gapped network). Code those products copied from each other moves
-here in small slices, so a fix lands once instead of twice. It is not a base for every Bonham
-repository.
+The shared base for Bonham Technologies' offline Python AI products (a model-driven engine with
+a database, a worker, an API and a web app, installed on an air-gapped network). Code those
+products copied from each other moves here in small slices, so a fix lands once instead of
+twice. It is not a base for every Bonham repository.
 
-The plan that governs it is CRL-3, `docs/superpowers/plans/2026-12-07-crl-3-shared-foundation-package.md`
-in the Corelata repository; the rulings it cites are named `R-CRL3-<n>` there.
+The plan that governs it is ticket CRL-3; the rulings this repository cites are named
+`R-CRL3-<n>` there. The package itself never names a product: each one passes a `Product` in.
 
 **Pre-1.0.** The API moves with every phase of that plan; see [Versioning](#versioning).
 

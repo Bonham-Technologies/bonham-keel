@@ -1,0 +1,15 @@
+# CODEOWNERS - Auto-assign reviewers to pull requests
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default owner for everything
+* @mrbonha
+
+# Sensitive paths
+/src/        @mrbonha
+/.github/    @mrbonha
+/pyproject.toml @mrbonha
+/uv.lock     @mrbonha
+/Makefile    @mrbonha
+/scripts/    @mrbonha
+/LICENSE     @mrbonha
+/NOTICE      @mrbonha

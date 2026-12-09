@@ -39,3 +39,13 @@ for extra in sqlalchemy alembic psycopg procrastinate fastapi boto3 pytest; do
     exit 1
   fi
 done
+# The wheel's metadata (its long description is the README) names no product either (R-CRL3-12).
+meta=$(find "$venv" -path '*bonham_keel-*.dist-info/METADATA' | head -n 1)
+if [ -z "$meta" ]; then
+  echo "check_wheel: no METADATA found" >&2
+  exit 1
+fi
+if grep -qiE 'corelata|coglossa' "$meta"; then
+  echo "check_wheel: the wheel's METADATA names a product" >&2
+  exit 1
+fi
