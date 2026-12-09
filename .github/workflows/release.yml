@@ -1,8 +1,9 @@
 name: release
 # A tag v<version> on main publishes that version as a GitHub release (R-CRL3-5): the wheel, the
 # sdist and SHA256SUMS over both, each with a build provenance attestation. Nothing goes to a
-# package index. The notes are the version's CHANGELOG.md section. A release is never replaced:
-# a tag whose release exists fails.
+# package index. The notes are the version's CHANGELOG.md section. The tag must name the package
+# version and a commit on main whose ci-status passed. A release is never replaced: a tag whose
+# release exists fails.
 #
 # Two jobs: `build` checks the tag and builds with a read-only token, and hands the files to
 # `publish`, the only job that can write, which runs none of the repository's code.
@@ -19,6 +20,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      checks: read # the tagged commit's ci-status
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +33,16 @@ jobs:
             || { echo "::error::tag $GITHUB_REF_NAME does not match the version in pyproject.toml ($version)"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
             || { echo "::error::tag $GITHUB_REF_NAME is not on main"; exit 1; }
+      # A release is only ever cut from code the full CI ran on. Tagged before main's CI
+      # finished: re-run this workflow once it passes.
+      - name: the tagged commit's ci-status passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ci=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=ci-status" \
+            --jq '[.check_runs[].conclusion] | if index("success") then "success" else (first // "missing") end')
+          [ "$ci" = success ] \
+            || { echo "::error::ci-status on $GITHUB_SHA is $ci; re-run this workflow once main's CI passes"; exit 1; }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
