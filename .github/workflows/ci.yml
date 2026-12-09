@@ -1,0 +1,88 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+# A newer push to the same PR makes the older run moot; cancel it to save minutes.
+# Runs on the default branch always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Least privilege: every job only reads the repository.
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: make lint
+  test:
+    # R-CRL3-14: both Pythons, once against the lowest declared versions of the direct
+    # dependencies and once against the newest (the committed lock).
+    name: test (${{ matrix.python }}, ${{ matrix.resolution }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+        resolution: [lowest-direct, highest]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      # Set for the whole job, so `uv run` keeps the resolution `uv sync` installed.
+      UV_RESOLUTION: ${{ matrix.resolution }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - name: install (newest, from the lock)
+        if: matrix.resolution == 'highest'
+        run: uv sync --locked
+      - name: install (lowest declared versions; re-resolves the lock in the runner only)
+        if: matrix.resolution == 'lowest-direct'
+        run: uv sync
+      - run: uv pip list
+      - run: make test
+  build:
+    # The wheel installs into an empty environment with only the core dependencies and imports
+    # no optional extra (scripts/check_wheel.sh).
+    name: build (${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - run: make build PYTHON=${{ matrix.python }}
+  ci-status:
+    # The one check branch protection requires: green only when every job succeeded.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [lint, test, build]
+    if: always()
+    steps:
+      - name: every job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS"
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' >/dev/null \
+            || { echo "::error::not every job succeeded"; exit 1; }
