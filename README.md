@@ -45,12 +45,14 @@ declared now and filled by later releases:
 | `s3` | boto3 |
 | `testing` | pytest, for the pytest plugin only |
 
-Nothing is published to a package index. A product pins an exact release by a PEP 508 direct
-reference to the wheel attached to that release, in its own `pyproject.toml` (R-CRL3-6):
+Each release is also uploaded to PyPI as `bonham-keel`, through PyPI trusted publishing from the
+release workflow, so the name is held and the files are the same ones. The products still pin an
+exact release by a PEP 508 direct reference to the wheel attached to the GitHub release, in their
+own `pyproject.toml` (R-CRL3-6), so no installer looks the name up on an index:
 
 ```toml
 dependencies = [
-  "bonham-keel[store,worker] @ https://github.com/Bonham-Technologies/bonham-keel/releases/download/v0.0.1/bonham_keel-0.0.1-py3-none-any.whl",
+  "bonham-keel[store,worker] @ https://github.com/Bonham-Technologies/bonham-keel/releases/download/v0.0.2/bonham_keel-0.0.2-py3-none-any.whl",
 ]
 
 [tool.hatch.metadata]
@@ -62,7 +64,7 @@ file. An air-gapped install gets the wheel inside the product's offline bundle a
 fetches it. Each release also carries `SHA256SUMS` and a build provenance attestation:
 
 ```sh
-gh attestation verify bonham_keel-0.0.1-py3-none-any.whl --repo Bonham-Technologies/bonham-keel
+gh attestation verify bonham_keel-0.0.2-py3-none-any.whl --repo Bonham-Technologies/bonham-keel
 ```
 
 ## Versioning

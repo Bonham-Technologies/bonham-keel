@@ -7,6 +7,13 @@ release may not.
 
 ## Unreleased
 
+## 0.0.2 — 2026-12-09
+
+- Releases are also uploaded to PyPI as `bonham-keel`, through trusted publishing; the GitHub
+  release stays the one the products pin. Ticket: CRL-3
+- The release's wheel check works when the job's default Python differs from the one checked
+  (the `v0.0.1` tag never produced a release because of it; 0.0.2 replaces it). Ticket: CRL-3
+
 ## 0.0.1 — 2026-12-09
 
 - The package: `bonham_keel.product.Product` (the names a product passes in),

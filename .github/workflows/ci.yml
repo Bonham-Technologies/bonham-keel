@@ -72,6 +72,12 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: make build PYTHON=${{ matrix.python }}
+      # release.yml checks both Pythons from one job whose default is 3.12; do the same here, so
+      # a check that follows the job's default Python instead of the one asked for fails on the PR.
+      - name: the wheel on both Pythons, as the release checks it
+        run: |
+          scripts/check_wheel.sh 3.12 dist/*.whl
+          scripts/check_wheel.sh 3.13 dist/*.whl
   ci-status:
     # The one check branch protection requires: green only when every job succeeded.
     runs-on: ubuntu-24.04
